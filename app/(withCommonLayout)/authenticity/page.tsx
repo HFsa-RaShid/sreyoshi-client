@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { FaCheckCircle, FaAward, FaBuilding } from "react-icons/fa";
+import { FaCheckCircle, FaAward } from "react-icons/fa";
 
 export default function AuthenticityPage() {
   return (

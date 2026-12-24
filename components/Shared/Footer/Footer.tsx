@@ -2,15 +2,74 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  FaFacebookF,
-  FaTwitter,
-  FaYoutube,
-  FaInstagram,
-  FaPercent,
-} from "react-icons/fa";
+import { FaFacebookF, FaInstagram, FaLinkedinIn, FaYoutube } from "react-icons/fa";
+import { Category } from "@/Types/types";
+import { useGetCategoriesForCustomer } from "@/hooks/useCustomerData";
+import { useShopSettings } from "@/hooks/useShopSettings";
+
+interface FooterLink {
+  label: string;
+  href: string;
+}
+
+const brandLinks: FooterLink[] = [
+  { label: "Our Story", href: "/our-story" },
+  { label: "Authenticity", href: "/authenticity" },
+];
+
+const quickLinks: FooterLink[] = [
+  { label: "All Products", href: "/shop" },
+  { label: "New Arrivals", href: `/shop?promotion=${encodeURIComponent("New Arrivals")}` },
+  { label: "Best Sellers", href: `/shop?promotion=${encodeURIComponent("Best Sellers")}` },
+  { label: "Trending", href: "/shop?promotion=Trending" },
+];
+
+const policyLinks: FooterLink[] = [
+  { label: "Shipping & Delivery", href: "/shipping-delivery" },
+  { label: "Refund Policy", href: "/refund-policy" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms & Conditions", href: "/terms-conditions" },
+];
+
+const helpLinks: FooterLink[] = [
+  { label: "Contact Us", href: "/contact" },
+  { label: "FAQs", href: "/faqs" },
+  { label: "Trade License", href: "/trade-license" },
+];
+
+function LinkColumn({ title, links, className }: { title: string; links: FooterLink[]; className: string }) {
+  return (
+    <div className={`col-span-1 flex flex-col gap-4 ${className}`}>
+      <h4 className="text-[#8FA887] text-xs uppercase font-bold tracking-widest">{title}</h4>
+      <ul className="flex flex-col gap-2.5 text-xs uppercase font-medium">
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className="hover:text-[#8FA887] transition-colors">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function Footer() {
+  const { data: categories = [] } = useGetCategoriesForCustomer() as { data?: Category[] };
+  const { data: settings } = useShopSettings();
+
+  const categoryLinks = categories.slice(0, 7).map((category) => ({
+    label: category.name,
+    href: `/shop?category=${category._id}`,
+  }));
+
+  const socialLinks = [
+    { label: "Facebook", href: settings?.facebookUrl, icon: FaFacebookF },
+    { label: "Instagram", href: settings?.instagramUrl, icon: FaInstagram },
+    { label: "YouTube", href: settings?.youtubeUrl, icon: FaYoutube },
+    { label: "LinkedIn", href: settings?.linkedinUrl, icon: FaLinkedinIn },
+  ].filter((link) => link.href);
+
   return (
     <footer className="w-full bg-[#1E2E24] text-white pt-16 pb-8 px-6 md:px-16 lg:px-24 border-t border-[#2D4A3E] font-sans tracking-wide">
       <div className="container mx-auto">
@@ -32,295 +91,50 @@ export default function Footer() {
               </span>
             </div>
 
-            <ul className="flex flex-col gap-3 text-xs uppercase font-medium tracking-wider ">
-              <li>
-                <Link
-                  href="/our-story"
-                  className="hover:text-white transition-colors"
-                >
-                  Our Story
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/magazine"
-                  className="hover:text-white transition-colors"
-                >
-                  Sreyoshi Magazine
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/careers"
-                  className="hover:text-white transition-colors"
-                >
-                  Join Our Team
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/authenticity"
-                  className="hover:text-white transition-colors"
-                >
-                  Authenticity
-                </Link>
-              </li>
+            <ul className="flex flex-col gap-3 text-xs uppercase font-medium tracking-wider">
+              {brandLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="hover:text-[#8FA887] transition-colors">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
 
-            {/* Social Connections */}
-            <div className="pt-2">
-              <span className="text-xs text-[#8FA887] uppercase font-semibold  tracking-widest block mb-3">
-                Share Your Love
-              </span>
-              <div className="flex items-center gap-3">
-                <Link
-                  href="#"
-                  className="w-8 h-8 rounded-full border border-[#2D4A3E] flex items-center justify-center hover:bg-[#8FA887] hover:text-[#1E2E24] transition-all"
-                >
-                  <FaFacebookF size={13} />
-                </Link>
-                <Link
-                  href="#"
-                  className="w-8 h-8 rounded-full border border-[#2D4A3E] flex items-center justify-center hover:bg-[#8FA887] hover:text-[#1E2E24] transition-all"
-                >
-                  <FaTwitter size={13} />
-                </Link>
-                <Link
-                  href="#"
-                  className="w-8 h-8 rounded-full border border-[#2D4A3E] flex items-center justify-center hover:bg-[#8FA887] hover:text-[#1E2E24] transition-all"
-                >
-                  <FaYoutube size={13} />
-                </Link>
-                <Link
-                  href="#"
-                  className="w-8 h-8 rounded-full border border-[#2D4A3E] flex items-center justify-center hover:bg-[#8FA887] hover:text-[#1E2E24] transition-all"
-                >
-                  <FaInstagram size={13} />
-                </Link>
-                <Link
-                  href="#"
-                  className="w-8 h-8 rounded-full border border-[#2D4A3E] flex items-center justify-center hover:bg-[#8FA887] hover:text-[#1E2E24] transition-all"
-                >
-                  <FaPercent size={11} />
-                </Link>
+            {socialLinks.length > 0 && (
+              <div className="pt-2">
+                <span className="text-xs text-[#8FA887] uppercase font-semibold tracking-widest block mb-3">
+                  Share Your Love
+                </span>
+                <div className="flex items-center gap-3">
+                  {socialLinks.map(({ label, href, icon: Icon }) => (
+                    <a
+                      key={label}
+                      href={href}
+                      aria-label={label}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-8 h-8 rounded-full border border-[#2D4A3E] flex items-center justify-center hover:bg-[#8FA887] hover:text-[#1E2E24] transition-all"
+                    >
+                      <Icon size={13} />
+                    </a>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
-          {/* 2. TOP CATEGORIES (2 Cols) */}
-          <div className="col-span-1 lg:col-span-2 flex flex-col gap-4">
-            <h4 className="text-[#8FA887] text-xs uppercase font-bold tracking-widest">
-              Top Categories
-            </h4>
-            <ul className="flex flex-col gap-2.5 text-xs uppercase font-medium">
-              <li>
-                <Link
-                  href="/category/makeup"
-                  className="hover:text-white transition-colors"
-                >
-                  Makeup
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/skin"
-                  className="hover:text-white transition-colors"
-                >
-                  Skin
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/eye-care"
-                  className="hover:text-white transition-colors"
-                >
-                  Eye Care
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/hair"
-                  className="hover:text-white transition-colors"
-                >
-                  Hair
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/personal-care"
-                  className="hover:text-white transition-colors"
-                >
-                  Personal Care
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/natural"
-                  className="hover:text-white transition-colors"
-                >
-                  Natural
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/mom-baby"
-                  className="hover:text-white transition-colors"
-                >
-                  Mom & Baby
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* 3. QUICK LINKS (2 Cols) */}
-          <div className="col-span-1 lg:col-span-2 flex flex-col gap-4">
-            <h4 className="text-[#8FA887] text-xs uppercase font-bold tracking-widest">
-              Quick Links
-            </h4>
-            <ul className="flex flex-col gap-2.5 text-xs uppercase font-medium">
-              <li>
-                <Link
-                  href="/offers"
-                  className="hover:text-white transition-colors"
-                >
-                  Offers
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/mens"
-                  className="hover:text-white transition-colors"
-                >
-                  Mens Products
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/concerns"
-                  className="hover:text-white transition-colors"
-                >
-                  Skin Concerns
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/new-arrivals"
-                  className="hover:text-white transition-colors"
-                >
-                  New Arrival
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/category/makeup"
-                  className="hover:text-white transition-colors"
-                >
-                  Makeup
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* 4. ALL ABOUT BEAUTY (2 Cols) */}
-          <div className="col-span-1 lg:col-span-2 flex flex-col gap-4">
-            <h4 className="text-[#8FA887] text-xs uppercase font-bold tracking-widest">
-              All About Beauty
-            </h4>
-            <ul className="flex flex-col gap-2.5 text-xs uppercase font-medium">
-              <li>
-                <Link
-                  href="/routine"
-                  className="hover:text-white transition-colors"
-                >
-                  Know Your Routine
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/hair-care-101"
-                  className="hover:text-white transition-colors"
-                >
-                  Hair Care 101
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/skin-care-101"
-                  className="hover:text-white transition-colors"
-                >
-                  Skin Care 101
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/makeup-101"
-                  className="hover:text-white transition-colors"
-                >
-                  Makeup 101
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* 5. HELP & PAYMENTS (3 Cols) */}
-          <div className="col-span-1 lg:col-span-3 flex flex-col gap-4">
-            <h4 className="text-[#8FA887] text-xs uppercase font-bold tracking-widest">
-              Help
-            </h4>
-            <ul className="flex flex-col gap-2.5 text-xs uppercase font-medium pb-2">
-              <li>
-                <Link
-                  href="/contact"
-                  className="hover:text-white transition-colors"
-                >
-                  Contact Us
-                </Link>
-              </li>
-              
-              <li>
-                <Link
-                  href="/faqs"
-                  className="hover:text-white transition-colors"
-                >
-                  Faqs
-                </Link>
-              </li>
-              
-              <li>
-                <Link
-                  href="/terms-conditions"
-                  className="hover:text-white transition-colors"
-                >
-                  Terms & Conditions
-                </Link>
-              </li>
-              
-              <li>
-                <Link
-                  href="/trade-license"
-                  className="hover:text-white transition-colors"
-                >
-                  Trade License
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/privacy-policy"
-                  className="hover:text-white transition-colors"
-                >
-                  Privacy Policy
-                </Link>
-              </li>
-            </ul>
-
-          </div>
+          <LinkColumn title="Top Categories" links={categoryLinks} className="lg:col-span-2" />
+          <LinkColumn title="Quick Links" links={quickLinks} className="lg:col-span-2" />
+          <LinkColumn title="Policies" links={policyLinks} className="lg:col-span-2" />
+          <LinkColumn title="Help" links={helpLinks} className="lg:col-span-3" />
         </div>
 
         {/* BOTTOM SECTION: COMPACT IN-LINE LINKS & COPYRIGHT */}
         <div className="mt-6 pt-6 flex flex-col items-center gap-4 text-[11px] text-[#728A79] tracking-wider">
           
           <p className="text-center text-[#728A79] mt-2 font-light">
-            Copyright © 2026 Sreyoshi Limited. All Right Reserved
+            Copyright © {new Date().getFullYear()} Sreyoshi Limited. All Rights Reserved
           </p>
         </div>
       </div>

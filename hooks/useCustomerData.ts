@@ -7,7 +7,6 @@ export const useGetCategoriesForCustomer = () => {
     queryKey: ['customer-categories'],
     queryFn: async () => {
       const response = await axiosInstance.get('/categories');
-      console.log(response);
       return response.data?.data; // ব্যাকএন্ড রেসপন্স স্ট্রাকচার অনুযায়ী ডাটা রিটার্ন
     },
   });
@@ -19,7 +18,6 @@ export const useGetProductsForCustomer = () => {
     queryKey: ['customer-products'],
     queryFn: async () => {
       const response = await axiosInstance.get('/products');
-      console.log(response.data?.data)
       return response.data?.data;
     },
     staleTime: 0, // 💡 ডাটা কখনোই পুরোনো ক্যাশ ধরে রাখবে না

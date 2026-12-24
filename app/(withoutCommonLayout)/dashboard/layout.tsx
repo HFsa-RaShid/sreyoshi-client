@@ -3,8 +3,8 @@ import DashboardSidebar from "@/components/Dashboard/DashboardSidebar";
 import React from "react";
 
 export const metadata = {
-  title: "User Dashboard | Khati Bazar",
-  description: "Manage your consumer dashboard operations natively",
+  title: "My Account | Sreyoshi",
+  description: "Manage your Sreyoshi orders, invoices and profile",
 };
 
 export default function MainDashboardLayout({

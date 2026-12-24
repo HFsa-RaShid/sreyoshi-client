@@ -23,6 +23,7 @@ interface ShopFilterDrawerProps {
   selectedSkinTypes: SkinType[];
   setSelectedSkinTypes: React.Dispatch<React.SetStateAction<SkinType[]>>;
   priceRange: number;
+  maxPrice: number;
   setPriceRange: (val: number) => void;
   selectedRatings: number[];
   setSelectedRatings: React.Dispatch<React.SetStateAction<number[]>>;
@@ -51,6 +52,7 @@ export default function ShopFilterDrawer({
   selectedSkinTypes,
   setSelectedSkinTypes,
   priceRange,
+  maxPrice,
   setPriceRange,
   selectedRatings,
   setSelectedRatings,
@@ -299,7 +301,7 @@ export default function ShopFilterDrawer({
               <p className="text-sm font-semibold text-gray-700 mb-3">
                 ৳0.00 - <span className="text-[#FF3F6C]">৳{priceRange.toFixed(2)}</span>
               </p>
-              <input type="range" min="0" max="5000" value={priceRange} onChange={(e) => setPriceRange(Number(e.target.value))} className="w-full accent-[#2D4A3E] cursor-pointer" />
+              <input type="range" min="0" max={maxPrice} value={priceRange} onChange={(e) => setPriceRange(Number(e.target.value))} className="w-full accent-[#2D4A3E] cursor-pointer" />
             </div>
             <hr className="border-gray-100" />
 

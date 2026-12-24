@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { API_URL } from "@/lib/api";
 import { Lock, User, Loader2 } from "lucide-react"; // Mail এর জায়গায় User আইকন ব্যবহার করা হয়েছে মানানসই ডিজাইনের জন্য
 
 export default function SignInPage() {
@@ -26,8 +27,6 @@ export default function SignInPage() {
     setError("");
     setLoading(true);
 
-    console.log("🟢 [Frontend] Initiating Multi-Layer Authentication...");
-
     try {
       // 🎯 যদি ইনপুটটি ইমেইল হয় তবেই লোয়ারকেস করবে, ফোন নাম্বার হলে শুধু ট্রিম করবে
       const formattedIdentity = identity.includes("@")
@@ -37,7 +36,7 @@ export default function SignInPage() {
       // 🎯 লেয়ার ১: সরাসরি ব্যাকএন্ড এপিআই হিট করে একদম ফ্রেশ টোকেন ভেরিফাই করা হচ্ছে
       // আপনার ব্যাকএন্ড কন্ট্রোলারে অলরেডি 'identity' হিসেবে হ্যান্ডেল করা আছে, তাই বডিতে identity পাস করা হচ্ছে
       const res = await fetch(
-        "https://sreyoshi-server.vercel.app/api/v1/auth/login",
+        `${API_URL}/auth/login`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -46,7 +45,8 @@ export default function SignInPage() {
       );
 
       if (!res.ok) {
-        setError("Incorrect email/phone or password. Please try again.");
+        const data = await res.json().catch(() => null);
+        setError(data?.message || "Could not sign you in. Please try again.");
         setLoading(false);
         return;
       }
@@ -65,10 +65,6 @@ export default function SignInPage() {
         return;
       }
 
-      console.log(
-        "🎯 [Frontend] Backend Token Verified! Syncing with NextAuth...",
-      );
-
       // 🎯 লেয়ার ২: ব্যাকএন্ডের গ্রিন সিগন্যাল পাওয়ার পর NextAuth সেশন ট্রিগার করা
       // NextAuth-এর 'credentials' প্রোভাইডারেও আমরা ইমেইল বা আইডেন্টিটি হিসেবে এই ফরম্যাটেড ভ্যালু পাঠাবো
       const result = await signIn("credentials", {
@@ -82,9 +78,10 @@ export default function SignInPage() {
         setError("Incorrect email/phone or password.");
         setLoading(false);
       } else {
-        console.log("🎉 [Frontend] Session Sync Successful! Redirecting...");
         router.refresh();
-        window.location.href = "/"; // সেশন ক্যাশ ক্লিন করে ফ্রেশ এন্ট্রি নিশ্চিত করা
+        // A full reload, so nothing cached for the signed-out visitor remains.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/");
       }
     } catch (err) {
       console.error("💥 [Frontend] Critical Auth Catch Error:", err);

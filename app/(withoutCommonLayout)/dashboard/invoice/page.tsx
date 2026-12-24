@@ -1,29 +1,18 @@
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import Link from "next/link";
-import { useUserData } from "@/hooks/useUserData";
 import { useMyOrders } from "@/hooks/useGetOrderDetails";
 import { Loader2, FileText, Eye, Calendar, CreditCard } from "lucide-react";
 
 export default function MyInvoicesListPage() {
   // 💡 ১. সেশন এবং অর্ডার ডাটা উভয়ই রিফ্রেস করা নিশ্চিত করার জন্য হুক কল
-  const { user: backendUser, isLoading: isUserLoading, refetch: refetchUser } = useUserData() as any;
-  const { orders = [], isLoading: isOrdersLoading, refetch: refetchOrders } = useMyOrders() as any;
+  const { orders = [], isLoading: isOrdersLoading, isError } = useMyOrders();
   
-  const userId = backendUser?._id || backendUser?.id;
-  const isLoading = isUserLoading || isOrdersLoading;
+  const isLoading = isOrdersLoading;
 
   // 🎯 ২. অটো-সিঙ্ক মেকানিজম: প্রথমবার পেজে ল্যান্ড করলে রিলোড ছাড়াই ডাটা ফেচ হবে
-  useEffect(() => {
-    if (userId) {
-      if (typeof refetchUser === "function") refetchUser();
-      if (typeof refetchOrders === "function") refetchOrders();
-    }
-  }, [userId, refetchUser, refetchOrders]);
-
   // মঙ্গোডিবি আইডি ক্লিন করার হেল্পার
   const getSafeId = (idField: any): string => {
     if (!idField) return "";
@@ -33,8 +22,7 @@ export default function MyInvoicesListPage() {
   // 🎯 ৩. কন্ডিশন ফিক্সড: শুধুমাত্র পেমেন্ট স্ট্যাটাস paid হলেই ইনভয়েস দেখাবে (packed/delivered এর কন্ডিশন বাদ)
   const invoiceOrders = orders.filter((order: any) => {
     const paymentPaid = order.paymentStatus?.toLowerCase() === "paid";
-    const isUserOrder = getSafeId(order.user) === getSafeId(userId);
-    return paymentPaid && isUserOrder;
+    return paymentPaid;
   });
 
   // লোডিং স্টেট স্ক্রিন
@@ -59,7 +47,7 @@ export default function MyInvoicesListPage() {
 
         {invoiceOrders.length === 0 ? (
           <div className="text-center py-12 md:py-16 text-[13px] md:text-[14px] text-gray-400 border border-gray-100 rounded-2xl bg-white p-4">
-            No eligible invoices found yet. Invoices are generated once payment is verified.
+            {isError ? "Could not load your invoices. Please refresh the page." : "No invoices yet. An invoice is available once your payment is verified."}
           </div>
         ) : (
           <>

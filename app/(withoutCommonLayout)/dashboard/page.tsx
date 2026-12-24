@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useMemo, useEffect } from "react";
+import React, { useMemo } from "react";
 import {
   ShoppingBag,
   Clock,
@@ -17,7 +17,6 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useUserData } from "@/hooks/useUserData";
 import { useMyOrders } from "@/hooks/useGetOrderDetails";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   AreaChart,
   Area,
@@ -31,49 +30,33 @@ import {
   Cell,
 } from "recharts";
 
-const getSafeId = (userField: any): string => {
-  if (!userField) return "";
-  if (typeof userField === "string") return userField;
-  return userField.$oid || userField._id || String(userField);
-};
-
 export default function DashboardHomePage() {
   const { data: session } = useSession();
-  const queryClient = useQueryClient();
   
   const { user: backendUser, isLoading: isUserLoading } = useUserData() as any;
-  const { orders: rawOrders, isLoading: isOrdersLoading, refetch } = useMyOrders() as any;
+  const { orders: rawOrders, isLoading: isOrdersLoading, isError: isOrdersError } = useMyOrders();
 
   const currentUser = backendUser || session?.user;
-  const userId = getSafeId(currentUser?._id || currentUser?.id);
 
   // পেজ চেঞ্জ করে এখানে আসলে ক্যাশ ডাটা রিভ্যালিডেট করার জন্য
-  useEffect(() => {
-    if (typeof refetch === "function") {
-      refetch();
-    }
-    queryClient.invalidateQueries({ queryKey: ['my-orders'] });
-  }, [refetch, queryClient]);
 
   // 🎯 [THE FIX]: ডাটা রিয়েলটাইমে না আসা পর্যন্ত স্কেলিটন লক করে রাখার ম্যাজিক শর্ত
-  const isDataMissing = isUserLoading || isOrdersLoading || !rawOrders || !userId;
+  const isDataMissing = isUserLoading || isOrdersLoading || (!rawOrders && !isOrdersError);
 
   // স্ট্যাটস ও চার্ট ক্যালকুলেশন
   const stats = useMemo(() => {
     if (isDataMissing || !Array.isArray(rawOrders)) {
       return {
-        totalOrders: 0, pendingCount: 0, deliveredCount: 0, totalSpent: 0,
+        totalOrders: 0, pendingCount: 0, confirmedCount: 0, totalSpent: 0,
         areaChartData: [], pieChartData: [], recentOrders: []
       };
     }
 
-    const myOrders = rawOrders.filter(
-      (order: any) => getSafeId(order.user) === userId,
-    );
+    const myOrders = rawOrders;
 
     const totalOrders = myOrders.length;
     let pendingCount = 0;
-    let deliveredCount = 0;
+    let confirmedCount = 0;
     let totalSpent = 0;
 
     const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -81,15 +64,15 @@ export default function DashboardHomePage() {
 
     myOrders.forEach((order: any) => {
       const status = (order.orderStatus || "Pending").toLowerCase();
-      if (status === "pending" || status === "packed") pendingCount++;
-      if (status === "delivered") deliveredCount++;
+      if (status === "pending") pendingCount++;
+      if (status === "confirmed") confirmedCount++;
 
       if (status !== "cancelled" && status !== "canceled") {
         totalSpent += order.totalPrice || 0;
       }
 
       const rawDate = order.createdAt?.$date || order.createdAt;
-      if (rawDate) {
+      if (rawDate && status !== "cancelled") {
         const dayName = daysOfWeek[new Date(rawDate).getDay()];
         chartMap[dayName] += order.totalPrice || 0;
       }
@@ -98,9 +81,9 @@ export default function DashboardHomePage() {
     const areaChartData = daysOfWeek.map((day) => ({ name: day, Amount: chartMap[day] }));
 
     const pieChartData = [
-      { name: "Delivered", value: deliveredCount, color: "#2E4A3E" },
-      { name: "Pending/Active", value: pendingCount, color: "#D9A700" },
-      { name: "Others", value: Math.max(0, totalOrders - (deliveredCount + pendingCount)), color: "#9CA3AF" },
+      { name: "Confirmed", value: confirmedCount, color: "#2E4A3E" },
+      { name: "Pending", value: pendingCount, color: "#D9A700" },
+      { name: "Cancelled", value: Math.max(0, totalOrders - (confirmedCount + pendingCount)), color: "#9CA3AF" },
     ].filter((item) => item.value > 0);
 
     const recentOrders = [...myOrders]
@@ -111,8 +94,8 @@ export default function DashboardHomePage() {
       })
       .slice(0, 3);
 
-    return { totalOrders, pendingCount, deliveredCount, totalSpent, areaChartData, pieChartData, recentOrders };
-  }, [rawOrders, userId, isDataMissing]);
+    return { totalOrders, pendingCount, confirmedCount, totalSpent, areaChartData, pieChartData, recentOrders };
+  }, [rawOrders, isDataMissing]);
 
   return (
     <div className="w-full space-y-6 animate-in fade-in duration-200 font-sans text-[#1E1E1E]">
@@ -138,8 +121,8 @@ export default function DashboardHomePage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { name: "Total Orders", val: stats.totalOrders, sub: "Placed overall", icon: ShoppingBag, color: "bg-blue-50 text-blue-600 border-blue-100" },
-          { name: "Active Orders", val: stats.pendingCount, sub: "In Packed / Pending", icon: Clock, color: "bg-amber-50 text-amber-600 border-amber-100" },
-          { name: "Delivered Items", val: stats.deliveredCount, sub: "Successfully received", icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600 border-emerald-100" },
+          { name: "Active Orders", val: stats.pendingCount, sub: "Awaiting confirmation", icon: Clock, color: "bg-amber-50 text-amber-600 border-amber-100" },
+          { name: "Confirmed Orders", val: stats.confirmedCount, sub: "Verified by our team", icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600 border-emerald-100" },
           { name: "Total Spent", val: `৳${stats.totalSpent}`, sub: "Valid purchases", icon: DollarSign, color: "bg-purple-50 text-purple-600 border-purple-100" },
         ].map((item, idx) => {
           const Icon = item.icon;
@@ -167,8 +150,8 @@ export default function DashboardHomePage() {
         <div className="lg:col-span-8 bg-white border border-gray-100 rounded-2xl p-5 shadow-2xs">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-sm font-bold text-[#0F1E29] flex items-center gap-1.5"><TrendingUp size={16} className="text-[#4E612B]" /> Weekly Expense Analytics</h3>
-              <p className="text-[11px] text-gray-400 font-medium">Spending analysis based on current week order logs</p>
+              <h3 className="text-sm font-bold text-[#0F1E29] flex items-center gap-1.5"><TrendingUp size={16} className="text-[#4E612B]" /> Spending by Weekday</h3>
+              <p className="text-[11px] text-gray-400 font-medium">Your spending by day of the week</p>
             </div>
             <span className="text-[10px] bg-gray-50 border border-gray-100 px-2 py-1 rounded-md text-gray-500 font-mono">Live</span>
           </div>
@@ -176,7 +159,7 @@ export default function DashboardHomePage() {
             {isDataMissing ? (
               <div className="w-full h-full bg-gray-50 rounded-xl animate-pulse flex items-center justify-center text-xs text-gray-400">Loading charts...</div>
             ) : stats.totalOrders === 0 ? (
-              <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 font-medium">No order data available this week.</div>
+              <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 font-medium">No orders yet.</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={stats.areaChartData} margin={{ top: 10, right: 5, left: -20, bottom: 0 }}>
@@ -200,8 +183,8 @@ export default function DashboardHomePage() {
         {/* পাই চার্ট */}
         <div className="lg:col-span-4 bg-white border border-gray-100 rounded-2xl p-5 flex flex-col justify-between shadow-2xs">
           <div>
-            <h3 className="text-sm font-bold text-[#0F1E29]">Fulfillment Ratio</h3>
-            <p className="text-[11px] text-gray-400 font-medium">Status ratio breakdown</p>
+            <h3 className="text-sm font-bold text-[#0F1E29]">Order Status</h3>
+            <p className="text-[11px] text-gray-400 font-medium">Your orders by status</p>
           </div>
           <div className="w-full h-35 relative flex items-center justify-center my-2">
             {isDataMissing ? (
@@ -276,7 +259,7 @@ export default function DashboardHomePage() {
               </div>
             ))
           ) : stats.recentOrders.length === 0 ? (
-            <div className="text-center py-8 text-xs text-gray-400 font-medium border border-dashed border-gray-100 rounded-xl">You haven&apos;t placed any orders yet.</div>
+            <div className="text-center py-8 text-xs text-gray-400 font-medium border border-dashed border-gray-100 rounded-xl">{isOrdersError ? "Could not load your orders. Please refresh the page." : "You haven't placed any orders yet."}</div>
           ) : (
             stats.recentOrders.map((order: any, idx: number) => {
               const rawDate = order.createdAt?.$date || order.createdAt;
@@ -298,7 +281,7 @@ export default function DashboardHomePage() {
                   <div className="flex items-center justify-between sm:justify-end gap-6 border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-100">
                     <div className="sm:text-right">
                       <p className="text-xs font-extrabold text-[#0F1E29]">৳{order.totalPrice}</p>
-                      <span className={`inline-block text-[10px] font-bold capitalize mt-0.5 ${status.toLowerCase() === "delivered" ? "text-emerald-600" : status.toLowerCase() === "cancelled" ? "text-red-500" : "text-amber-500"}`}>• {status}</span>
+                      <span className={`inline-block text-[10px] font-bold capitalize mt-0.5 ${status.toLowerCase() === "confirmed" ? "text-emerald-600" : status.toLowerCase() === "cancelled" ? "text-red-500" : "text-amber-500"}`}>• {status}</span>
                     </div>
                     <Link href="/dashboard/my-orders" className="p-2 bg-gray-50 hover:bg-gray-100 text-gray-500 rounded-lg transition-colors"><ArrowRight size={14} /></Link>
                   </div>

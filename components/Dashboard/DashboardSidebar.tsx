@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { User, MapPin, Heart, Bell, LogOut, LayoutDashboard } from "lucide-react";
+import { User, MapPin, Bell, LogOut, LayoutDashboard } from "lucide-react";
 import { signOut } from "next-auth/react";
 
 export default function DashboardSidebar() {

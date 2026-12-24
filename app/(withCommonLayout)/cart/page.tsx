@@ -3,16 +3,17 @@
 
 import React, { useEffect } from "react";
 import { Trash2, Plus, Minus, ShoppingBag, AlertTriangle } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, validateAndSyncCart } = useApp();
+  const { cart, updateQuantity, removeFromCart, isHydrated, validateAndSyncCart } = useApp();
 
   // 💡 কার্ট পেজে ঢোকার সাথে সাথে ব্যাকএন্ডের ফ্রেশ স্টক ডাটার সাথে সিঙ্ক করা
   useEffect(() => {
-    validateAndSyncCart();
-  }, []);
+    if (isHydrated) validateAndSyncCart();
+  }, [isHydrated]);
 
   const totalPrice = cart.reduce((total, item) => total + item.price * item.quantity, 0);
 
@@ -56,8 +57,10 @@ export default function CartPage() {
                     item.error ? "border-amber-300 bg-amber-50/30" : "border-gray-100"
                   }`}
                 >
-                  <img 
-                    src={item.image} 
+                  <Image
+                    src={item.image}
+                    width={80}
+                    height={80} 
                     alt={item.name} 
                     className={`w-20 h-20 rounded-xl object-cover bg-gray-50 flex-shrink-0 ${item.quantity === 0 ? "grayscale opacity-50" : ""}`} 
                   />

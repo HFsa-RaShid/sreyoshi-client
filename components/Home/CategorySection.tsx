@@ -98,7 +98,7 @@
 //           >
 //             {(categoriesData as Category[]).map((category: Category) => {
 //               // ব্যাকএন্ড স্কিমা অনুযায়ী ইমেজ অপশনাল, তাই প্লেসহোল্ডার সেফটি চেক
-//               const categoryImage = category.image || "/placeholder.jpg";
+//               const categoryImage = category.image || "/placeholder.svg";
 //               const categoryId = category._id;
 
 //               return (
@@ -146,7 +146,7 @@
 // }
 
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 "use client";
 
 import React from "react";
@@ -263,7 +263,7 @@ export default function CategorySection() {
             className="w-full pb-4"
           >
             {(categoriesData as Category[]).map((category: Category) => {
-              const categoryImage = category.image || "/placeholder.jpg";
+              const categoryImage = category.image || "/placeholder.svg";
               const categoryId = category._id;
 
               return (

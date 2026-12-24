@@ -1,8 +1,12 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- profile photos can come from any host */
 
 import React, { useState, useRef } from "react";
-import { Edit2, Globe, Bell, Percent, MessageSquare, Mail, ShieldCheck, Laptop, Trash2, Loader2, Camera, Image } from "lucide-react";
-import { useUserData } from "@/hooks/useUserData";
+import { Edit2, Globe, Bell, Percent, MessageSquare, Mail, ShieldCheck, Trash2, Loader2, Camera, Image as ImageIcon } from "lucide-react";
+import { signOut } from "next-auth/react";
+import toast from "react-hot-toast";
+import { getErrorMessage } from "@/lib/api";
+import { CustomerProfile, useUserData } from "@/hooks/useUserData";
 import { useSession } from "next-auth/react";
 import EditInfoModal from "./EditInfoModal";
 import PasswordChangeModal from "./PasswordChangeModal";
@@ -18,7 +22,7 @@ export default function AccountSettingsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null); // হিডেন ফাইল ইনপুটের জন্য রেফারেন্স
 
   // 🎯 এপিআই ডেটা থাকলে সেটা অগ্রাধিকার পাবে, না থাকলে সেশনের ডেটা ফলব্যাক হবে
-  const user = apiUser || session?.user;
+  const user: CustomerProfile | undefined = apiUser || session?.user;
 
   // সেশন বা ব্যাকএন্ড কুয়েরি যেকোনো একটা লোডিং মোডে থাকলে স্ক্রিন লক থাকবে
   if (status === "loading" || isLoading) {
@@ -37,7 +41,7 @@ export default function AccountSettingsPage() {
 
     // ফাইল সাইজ বা টাইপ ভ্যালিডেশন (ঐচ্ছিক)
     if (!file.type.startsWith("image/")) {
-      alert("Please select a valid image file.");
+      toast.error("Please select a valid image file.");
       return;
     }
 
@@ -48,7 +52,7 @@ export default function AccountSettingsPage() {
       setIsFileUploading(true);
       await updateProfile(formData); // useUserData এর ডাইনামিক আপডেট প্রোফাইল ট্রিগার করা
     } catch (err) {
-      console.error("Failed to upload profile image", err);
+      toast.error(getErrorMessage(err, "Could not upload your photo. Please try again."));
     } finally {
       setIsFileUploading(false);
     }
@@ -58,7 +62,7 @@ export default function AccountSettingsPage() {
     if (!user) return;
     
     // প্রিফারেন্স অবজেক্ট সেফলি রিড করা
-    const currentPrefs = (user as any)?.preferences || {
+    const currentPrefs = user?.preferences || {
       language: "English",
       orderNotifications: true,
       promotionalAlerts: false,
@@ -70,7 +74,7 @@ export default function AccountSettingsPage() {
     try {
       await updateProfile({ preferences: updatedPreferences });
     } catch (err) {
-      console.error("Failed to update notification settings", err);
+      toast.error(getErrorMessage(err, "Could not save your preference. Please try again."));
     }
   };
 
@@ -105,8 +109,8 @@ export default function AccountSettingsPage() {
               </div>
             ) : null}
             
-            {(user as any)?.profileImage || user?.image ? (
-              <img src={(user as any)?.profileImage || user?.image || ""} alt="profile" className="w-full h-full object-cover" />
+            {user?.profileImage || user?.image ? (
+              <img src={user?.profileImage || user?.image || ""} alt="profile" className="w-full h-full object-cover" />
             ) : (
               user?.name?.slice(0, 2).toUpperCase() || "US"
             )}
@@ -121,11 +125,11 @@ export default function AccountSettingsPage() {
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-base md:text-lg text-[#0F1E29]">{user?.name || "User"}</h3>
               <span className="bg-[#E8F0EC] text-[#4E612B] text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#4E612B]"></span> {(user as any)?.status || "Active"}
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4E612B]"></span> {user?.status || "Active"}
               </span>
             </div>
             <p className="text-xs text-gray-400 font-medium mt-1">
-              {(user as any)?.phone ? `${(user as any).phone}  ·  ` : ""}{user?.email}
+              {user?.phone ? `${user.phone}  ·  ` : ""}{user?.email}
             </p>
           </div>
         </div>
@@ -139,7 +143,7 @@ export default function AccountSettingsPage() {
           {isFileUploading || isUpdatingProfile ? (
             <Loader2 size={14} className="animate-spin" />
           ) : (
-            <Image size={14} />
+            <ImageIcon size={14} />
           )}
           Change Photo
         </button>
@@ -163,7 +167,7 @@ export default function AccountSettingsPage() {
           </div>
           <div>
             <span className="block text-gray-400 mb-1.5">Phone Number *</span>
-            <div className="w-full px-4 py-3 rounded-xl border border-gray-100 bg-gray-50/50 text-gray-700">{(user as any)?.phone || "Not set yet"}</div>
+            <div className="w-full px-4 py-3 rounded-xl border border-gray-100 bg-gray-50/50 text-gray-700">{user?.phone || "Not set yet"}</div>
           </div>
           <div>
             <span className="block text-gray-400 mb-1.5">Email (Optional)</span>
@@ -184,8 +188,8 @@ export default function AccountSettingsPage() {
             </div>
           </div>
           <select 
-            value={(user as any)?.preferences?.language || "English"}
-            onChange={async (e) => await updateProfile({ preferences: { ...(user as any)?.preferences, language: e.target.value } })}
+            value={user?.preferences?.language || "English"}
+            onChange={async (e) => await updateProfile({ preferences: { ...user?.preferences, language: e.target.value } })}
             className="border border-gray-200 rounded-xl px-3 py-2 bg-white text-gray-700 outline-none text-xs font-semibold cursor-pointer focus:border-[#4E612B]"
           >
             <option value="English">English</option>
@@ -199,7 +203,7 @@ export default function AccountSettingsPage() {
           { key: "smsAlerts", title: "SMS Alerts", desc: "Get order updates via SMS", icon: <MessageSquare size={16} /> },
           { key: "marketingEmails", title: "Marketing Emails", desc: "Weekly newsletters and product highlights", icon: <Mail size={16} /> }
         ].map((pref) => {
-          const isChecked = (user as any)?.preferences ? !!((user as any).preferences as any)[pref.key] : true;
+          const isChecked = user?.preferences ? !!user.preferences[pref.key] : true;
           return (
             <div key={pref.key} className="flex items-center justify-between py-1 text-xs border-t border-gray-50/50 pt-3">
               <div className="flex items-center gap-3">
@@ -241,25 +245,6 @@ export default function AccountSettingsPage() {
             Change
           </button>
         </div>
-
-        <div className="flex items-center justify-between py-1 text-xs border-t border-gray-50/50 pt-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-100 text-gray-500"><Laptop size={16} /></div>
-            <div>
-              <h4 className="font-bold text-gray-800">Active Sessions</h4>
-              <p className="text-gray-400 text-[11px] mt-0.5">Logged in devices tracking</p>
-            </div>
-          </div>
-        </div>
-        <div className="space-y-3 pl-12 pt-1 text-xs">
-          <div className="flex items-center justify-between border-b border-gray-50/50 pb-2">
-            <div>
-              <p className="font-semibold text-gray-700">Chrome on Windows · Dhaka, Bangladesh</p>
-              <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">Active Now</span>
-            </div>
-            <span className="text-[10px] font-bold text-gray-400 bg-gray-50 border border-gray-100 px-2 py-0.5 rounded-md">Current</span>
-          </div>
-        </div>
       </div>
 
       {/* Delete Account */}
@@ -272,7 +257,15 @@ export default function AccountSettingsPage() {
           </div>
         </div>
         <button 
-          onClick={async () => { if(confirm("Are you sure?")) await deleteAccount(); }}
+          onClick={async () => { 
+            if (!confirm("Delete your account permanently? This cannot be undone.")) return;
+            try {
+              await deleteAccount();
+              await signOut({ callbackUrl: "/" });
+            } catch (error) {
+              toast.error(getErrorMessage(error, "Could not delete your account. Please try again."));
+            }
+          }}
           className="px-4 py-2 border border-rose-200 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <Trash2 size={14} /> Delete
@@ -280,12 +273,13 @@ export default function AccountSettingsPage() {
       </div>
 
       {/* Modals */}
-      <EditInfoModal 
-        isOpen={isEditInfoOpen} 
-        onClose={() => setIsEditInfoOpen(false)} 
-        initialData={{ name: user?.name || "", email: user?.email || "", phone: (user as any)?.phone || "" }} 
-        updateProfile={updateProfile} 
-      />
+      {isEditInfoOpen && (
+        <EditInfoModal
+          onClose={() => setIsEditInfoOpen(false)} 
+          initialData={{ name: user?.name || "", email: user?.email || "", phone: user?.phone || "" }} 
+          updateProfile={updateProfile}
+        />
+      )}
       <PasswordChangeModal isOpen={isPasswordOpen} onClose={() => setIsPasswordOpen(false)} />
     </div>
   );

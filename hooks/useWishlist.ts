@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { useSession, signOut } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { useUserData } from './useUserData'; // 🎯 আপনার ইউজার ডাটা হুকটি ইম্পোর্ট করা হলো
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
@@ -35,20 +36,8 @@ export const useWishlist = () => {
     queryKey: ['my-wishlist', token, userId], 
     queryFn: async () => {
       if (!token || !userId) return null;
-      try {
-        const res = await axios.get(`${API_BASE_URL}/${userId}`, getAuthHeaders());
-        return res.data;
-      } catch (err: any) {
-        const errorStatus = err?.response?.status;
-        if (errorStatus === 401 || errorStatus === 403) {
-          if (typeof window !== "undefined") {
-            window.sessionStorage.clear();
-            window.localStorage.clear();
-            signOut({ callbackUrl: "/signin" });
-          }
-        }
-        throw err;
-      }
+      const res = await axios.get(`${API_BASE_URL}/${userId}`, getAuthHeaders());
+      return res.data;
     },
     // টোকেন এবং ব্যাকএন্ড থেকে আসা আসল মঙ্গো আইডি দুটোই রেডি থাকলে কুয়েরি ফায়ার হবে
     enabled: status === 'authenticated' && !!token && !!userId, 

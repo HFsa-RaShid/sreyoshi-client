@@ -56,7 +56,7 @@ export default function ImageZoom({
     >
       {/* মূল ছবি */}
       <img
-        src={src || "/placeholder.png"}
+        src={src || "/placeholder.svg"}
         alt={alt}
         className="w-full h-full object-cover block pointer-events-none"
       />

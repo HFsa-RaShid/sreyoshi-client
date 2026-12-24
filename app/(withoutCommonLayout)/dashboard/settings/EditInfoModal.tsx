@@ -1,31 +1,20 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, Loader2 } from "lucide-react";
+import { getErrorMessage } from "@/lib/api";
 
 interface EditInfoModalProps {
-  isOpen: boolean;
   onClose: () => void;
   initialData: { name?: string; email?: string; phone?: string };
-  updateProfile: (data: any) => Promise<any>;
+  updateProfile: (data: Record<string, string>) => Promise<unknown>;
 }
 
-export default function EditInfoModal({ isOpen, onClose, initialData, updateProfile }: EditInfoModalProps) {
+export default function EditInfoModal({ onClose, initialData, updateProfile }: EditInfoModalProps) {
   // 🎯 ফিক্স ১: স্টেটে শুধু নাম রাখা হয়েছে
-  const [formData, setFormData] = useState({ name: "" });
+  const [formData, setFormData] = useState({ name: initialData.name || "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (initialData && isOpen) {
-      setFormData({
-        name: initialData.name || "",
-      });
-      setError(null);
-    }
-  }, [initialData, isOpen]);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,8 +27,8 @@ export default function EditInfoModal({ isOpen, onClose, initialData, updateProf
         name: formData.name,
       });
       onClose();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Failed to update profile information.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to update profile information."));
     } finally {
       setIsSubmitting(false);
     }

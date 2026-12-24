@@ -1,9 +1,21 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { useSession, signOut } from 'next-auth/react';
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 const API_BASE_URL = `${BASE_URL}/users`;
+
+export interface CustomerProfile {
+  _id?: string;
+  name?: string | null;
+  email?: string | null;
+  phone?: string;
+  status?: string;
+  image?: string | null;
+  profileImage?: string;
+  preferences?: { language?: string } & Record<string, unknown>;
+}
 
 export const useUserData = () => {
   const queryClient = useQueryClient();
@@ -27,26 +39,11 @@ export const useUserData = () => {
       
       try {
         const res = await axios.get(`${API_BASE_URL}/my-profile`, getAuthHeaders());
-        console.log("🎯 Backend User Data Response:", res.data); // ডিবাগিং এর জন্য লগ
         return res.data;
       } catch (err: any) {
-        const errorMsg = err?.response?.data?.message || "";
+        // Expired, blocked or deleted: the session is no longer usable. The cart in localStorage is kept.
         const errorStatus = err?.response?.status;
-
-        if (
-          errorStatus === 401 || 
-          errorStatus === 500 || 
-          errorMsg.includes('expired') || 
-          errorMsg.includes('token')
-        ) {
-          console.warn("⚠️ Token expired or invalid! Force clearing session...");
-          signOut({ redirect: false });
-          if (typeof window !== "undefined") {
-            window.sessionStorage.clear();
-            window.localStorage.clear();
-            window.location.href = "/signin";
-          }
-        }
+        if (errorStatus === 401 || errorStatus === 403) signOut({ callbackUrl: "/signin" });
         throw err;
       }
     },

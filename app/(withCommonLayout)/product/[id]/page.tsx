@@ -72,7 +72,8 @@ export default function ProductDetailsPage() {
   // DETERMINISTIC DERIVED STATES
   const defaultShade =
     product.shades && product.shades.length > 0
-      ? product.shades.find((s: any) => s.status === "Active") ||
+      ? product.shades.find((s: any) => s.status === "Active" && s.stock > 0) ||
+        product.shades.find((s: any) => s.status === "Active") ||
         product.shades[0]
       : null;
 
@@ -190,13 +191,14 @@ export default function ProductDetailsPage() {
     value: string,
   ) => {
     if (!value) return;
-    let queryKey = type as string;
-    if (type === "subCategory") queryKey = "subcategory";
-    if (type === "itemName") queryKey = "itemname";
-    if (type === "brand") queryKey = "brand";
-
-    const finalValue = type === "brand" ? brandId : value;
-    router.push(`/shop?${queryKey}=${encodeURIComponent(finalValue)}`);
+    // The shop page filters by category id, brand id, or a sub category group or item name.
+    const params = {
+      category: `category=${encodeURIComponent(categoryId || value)}`,
+      brand: `brand=${encodeURIComponent(brandId || value)}`,
+      subCategory: `subCategory=${encodeURIComponent(value)}`,
+      itemName: `subCategory=${encodeURIComponent(value)}`,
+    };
+    router.push(`/shop?${params[type]}`);
   };
 
   const productBreadcrumbs: { name: string; link?: string }[] = [
@@ -267,61 +269,6 @@ export default function ProductDetailsPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
           {/* ================= LEFT GALLERY ================= */}
-          {/* <div className="flex flex-col items-center lg:items-start w-full">
-    
-            <div className="aspect-square w-full max-w-lg rounded-2xl overflow-hidden bg-[#F1EFE9] mb-4 shadow-inner relative">
-              <div className="gallery-viewport">
-            
-                {isAnimating && (
-                  <div className="slide-layer animate-outgoing">
-                    <Image 
-                      src={prevImg || "/placeholder.png"} 
-                      alt="Previous Image" 
-                      fill
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      className="object-cover" 
-                    />
-                  </div>
-                )}
-                
-              
-                <div 
-                  className={`slide-layer ${isAnimating ? "animate-incoming" : ""}`}
-                  onAnimationEnd={handleAnimationEnd}
-                >
-                  <Image 
-                    src={currentImg || "/placeholder.png"} 
-                    alt={product.name || "Product Image"} 
-                    fill
-                    priority
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="object-cover" 
-                  />
-                </div>
-              </div>
-            </div>
-            
-         
-            <div className="grid grid-cols-4 gap-3 w-full max-w-lg">
-              {product.commonImages?.map((img: string, idx: number) => (
-                <div 
-                  key={idx} 
-                  onMouseEnter={() => handleImageChange(img)}
-                  onClick={() => handleImageChange(img)}
-                  onTouchStart={() => handleImageChange(img)}
-                  className={`aspect-square rounded-xl overflow-hidden bg-[#F1EFE9] cursor-pointer border-2 transition-all duration-300 relative ${selectedImg === img ? "border-[#E92C66] scale-[0.98]" : "border-transparent opacity-70 hover:opacity-100"}`}
-                >
-                  <Image 
-                    src={img} 
-                    alt={`view-${idx}`} 
-                    fill
-                    sizes="25vw"
-                    className="object-cover" 
-                  />
-                </div>
-              ))}
-            </div>
-          </div> */}
           {/* ================= LEFT GALLERY WITH BIG CIRCLE ZOOM ================= */}
           <div className="flex flex-col items-center lg:items-start w-full">
             <div className="aspect-square w-full max-w-lg rounded-2xl bg-[#F1EFE9] mb-4 shadow-inner relative">
@@ -330,7 +277,7 @@ export default function ProductDetailsPage() {
                 {isAnimating && (
                   <div className="slide-layer animate-outgoing z-10">
                     <ImageZoom
-                      src={prevImg || "/placeholder.png"}
+                      src={prevImg || "/placeholder.svg"}
                       alt="Previous Image"
                       zoomScale={3.5}
                       lensSize={400}
@@ -344,7 +291,7 @@ export default function ProductDetailsPage() {
                   onAnimationEnd={handleAnimationEnd}
                 >
                   <ImageZoom
-                    src={currentImg || "/placeholder.png"}
+                    src={currentImg || "/placeholder.svg"}
                     alt={product.name || "Product Image"}
                     zoomScale={3.5}
                     lensSize={400}

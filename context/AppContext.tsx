@@ -1,7 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 "use client";
 
+import toast from "react-hot-toast";
 import { Product, ProductShade } from "@/Types/types";
+import { API_URL } from "@/lib/api";
 import React, {
   createContext,
   useContext,
@@ -31,11 +33,12 @@ interface AppContextType {
   addToCart: (
     product: Product & { selectedShade?: ProductShade | null },
     qty?: number,
-  ) => void;
+  ) => boolean; // false when the item could not be added
   removeFromCart: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
   toggleWishlist: (id: string) => void;
   clearCart: () => void;
+  isHydrated: boolean; // false until the saved cart has been read from localStorage
   validateAndSyncCart: () => Promise<void>; // 💡 কার্ট ভ্যালিডেশনের গ্লোবাল মেথড
 }
 
@@ -53,6 +56,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     if (savedCart) {
       try {
+        // localStorage does not exist while the page is rendered on the server.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setCart(JSON.parse(savedCart));
       } catch (e) {
         console.error(e);
@@ -84,7 +89,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       // আপনার ব্যাকএন্ডের সঠিক এপিআই এন্ডপয়েন্ট এখানে বসাবেন
       const response = await fetch(
-        "https://sreyoshi-server.vercel.app/api/v1/products/validate-cart",
+        `${API_URL}/products/validate-cart`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -102,23 +107,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       // ব্যাকএন্ড থেকে ডাটা আসবে: { [cartItemId]: freshStock } ফরম্যাটে
       const freshStocks = result.data;
+      const freshPrices = result.prices || {};
 
       setCart((prev) =>
         prev.map((item) => {
           const freshStock = freshStocks[item.cartItemId] ?? item.maxStock;
           let errorMsg = undefined;
-          let finalQty = item.quantity;
+          let finalQty = Math.max(item.quantity, 1); // 0 means it was out of stock last time
 
           if (freshStock === 0) {
             errorMsg = "Out of Stock";
             finalQty = 0;
-          } else if (item.quantity > freshStock) {
+          } else if (finalQty > freshStock) {
             errorMsg = `Adjusted to max available (${freshStock})`;
             finalQty = freshStock;
           }
 
           return {
             ...item,
+            price: freshPrices[item.cartItemId] ?? item.price,
             maxStock: freshStock,
             quantity: finalQty,
             error: errorMsg,
@@ -136,51 +143,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     qty = 1,
   ) => {
     const productId = product._id || product.productCode || "";
-    const shadeName = product.selectedShade?.shadeName || "NoShade";
-    const cartItemId = `${productId}-${shadeName}`;
-
-    // প্রোডাক্টের শেড থাকলে শেডের স্টক, না থাকলে টোটাল স্টক কাউন্ট হবে
-    const maxStock = product.selectedShade
-      ? (product.selectedShade as any).stock
-      : (product as any).totalStock || 0;
+    const shades = product.shades || [];
+    // Cards add without asking for a shade, so fall back to the first one that can be bought.
+    const selectedShade =
+      product.selectedShade ||
+      shades.find((shade) => shade.status !== "Inactive" && shade.stock > 0) ||
+      null;
+    const maxStock = shades.length > 0 ? (selectedShade?.stock ?? 0) : product.totalStock || 0;
 
     if (maxStock <= 0) {
-      alert("Sorry, this item is currently out of stock!");
-      return;
+      toast.error("Sorry, this item is currently out of stock!");
+      return false;
     }
 
-    const categoryString =
+    const cartItemId = `${productId}-${selectedShade?.shadeName || "NoShade"}`;
+    const inCart = cart.find((item) => item.cartItemId === cartItemId)?.quantity || 0;
+    if (inCart + qty > maxStock) {
+      toast.error(
+        `Sorry, only ${maxStock} units available.${inCart ? ` You already have ${inCart} in your bag.` : ""}`,
+      );
+      return false;
+    }
+
+    const category =
       typeof product.category === "object"
-        ? (product.category as any)?.name
+        ? product.category?.name || ""
         : product.subCategory || product.category || "";
 
-    const cartImage =
-      product.selectedShade?.shadeImage ||
-      (product.commonImages && product.commonImages[0]) ||
-      "/placeholder.png";
-
     setCart((prev) => {
-      const exists = prev.find((item) => item.cartItemId === cartItemId);
-      if (exists) {
-        const potentialQty = exists.quantity + qty;
-        if (potentialQty > maxStock) {
-          alert(
-            `Sorry, only ${maxStock} units available. You already have ${exists.quantity} in your bag.`,
-          );
-          return prev;
-        }
+      if (prev.some((item) => item.cartItemId === cartItemId)) {
         return prev.map((item) =>
           item.cartItemId === cartItemId
-            ? { ...item, quantity: potentialQty, error: undefined }
+            ? { ...item, price: product.price, maxStock, quantity: item.quantity + qty, error: undefined }
             : item,
         );
       }
-
-      if (qty > maxStock) {
-        alert(`Sorry, only ${maxStock} units available.`);
-        return prev;
-      }
-
       return [
         ...prev,
         {
@@ -189,16 +186,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           name: product.name,
           price: product.price,
           oldPrice: product.oldPrice,
-          image: cartImage,
+          image: selectedShade?.shadeImage || product.commonImages?.[0] || "/placeholder.svg",
           quantity: qty,
-          category: categoryString,
-          selectedShade: product.selectedShade
-            ? { ...product.selectedShade }
-            : null,
+          category,
+          selectedShade,
           maxStock,
         },
       ];
     });
+    toast.success(`${product.name} added to your bag`);
+    return true;
   };
 
   const removeFromCart = (cartItemId: string) => {
@@ -208,19 +205,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // 💡 কোয়ান্টিটি আপডেট করার সময় ম্যাক্স স্টক চেক করা
   const updateQuantity = (cartItemId: string, quantity: number) => {
     if (quantity <= 0) return removeFromCart(cartItemId);
+
+    const maxStock = cart.find((item) => item.cartItemId === cartItemId)?.maxStock ?? 0;
+    if (quantity > maxStock) {
+      toast.error(`Maximum limit reached! Only ${maxStock} items available.`);
+      return;
+    }
     setCart((prev) =>
-      prev.map((item) => {
-        if (item.cartItemId === cartItemId) {
-          if (quantity > item.maxStock) {
-            alert(
-              `Maximum limit reached! Only ${item.maxStock} items available.`,
-            );
-            return item;
-          }
-          return { ...item, quantity, error: undefined };
-        }
-        return item;
-      }),
+      prev.map((item) => (item.cartItemId === cartItemId ? { ...item, quantity, error: undefined } : item)),
     );
   };
 
@@ -245,6 +237,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateQuantity,
         toggleWishlist,
         clearCart,
+        isHydrated,
         validateAndSyncCart,
       }}
     >

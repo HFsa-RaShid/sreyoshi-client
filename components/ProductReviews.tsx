@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-
 "use client";
 
 import React, { useState } from "react";
@@ -46,30 +45,21 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
     if (!comment.trim()) return;
 
     // 🎯 ব্যাকএন্ড ডাটাবেজ থেকে আসা সঠিক আইডি চেক (_id অথবা id)
-    const userId = currentUser._id || currentUser.id;
-
-    if (!userId) {
-      console.error("❌ User ID could not be resolved from backend profile data.");
-      return;
-    }
-
     try {
       setIsSubmitting(true);
       
       // হুকের মাধ্যমে ব্যাকএন্ডে রিকোয়েস্ট পাঠানো
       await createReview({
         productId,
-        userId, 
         rating,
         comment,
-        isRecommended: true,
       });
 
       // সফল হলে ফর্ম রিসেট
       setComment("");
       setRating(5);
-    } catch (error) {
-      console.error("Failed to submit review:", error);
+    } catch {
+      // useReviews has already shown the error; keep the text so it can be sent again.
     } finally {
       setIsSubmitting(false);
     }

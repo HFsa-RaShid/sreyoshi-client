@@ -7,7 +7,6 @@ import { ArrowLeft, ShoppingCart, MapPin, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useGetSingleProductForCustomer } from "@/hooks/useCustomerData";
 
-
 interface OrderDetailsPageProps {
   orderData: any;
   onBack: () => void;
@@ -95,7 +94,7 @@ export default function OrderDetailsPage({ orderData, onBack, allProducts }: Ord
 
   const formatDate = (dateObj: any) => {
     const dateStr = dateObj?.$date || dateObj;
-    if (!dateStr) return "12 Jun 2026, 9:14 AM";
+    if (!dateStr) return "N/A";
     return new Date(dateStr).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ", " + new Date(dateStr).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   };
 
@@ -149,14 +148,20 @@ export default function OrderDetailsPage({ orderData, onBack, allProducts }: Ord
           <div className="border-t border-gray-100 pt-4 mt-6 space-y-3 bg-[#FAFAFA]/50 -mx-5 -mb-5 p-5 rounded-b-2xl">
             <div className="flex justify-between text-[14px] text-[#555555] font-medium">
               <span>Subtotal ({orderData?.orderItems?.length || 0} items)</span>
-              <span className="font-bold text-[#1E1E1E]">৳{orderData?.totalPrice - (orderData?.deliveryCharge || 0)}</span>
+              <span className="font-bold text-[#1E1E1E]">৳{orderData?.totalPrice - (orderData?.deliveryCharge || 0) + (orderData?.discount || 0)}</span>
             </div>
+            {orderData?.discount > 0 && (
+              <div className="flex justify-between text-[14px] text-[#555555] font-medium">
+                <span>Discount ({orderData.couponCode})</span>
+                <span className="font-bold text-[#1E1E1E]">-৳{orderData.discount}</span>
+              </div>
+            )}
             <div className="flex justify-between text-[14px] text-[#555555] font-medium">
               <span>Delivery Charge</span>
               <span className="font-bold text-[#1E1E1E]">৳{orderData?.deliveryCharge || 0}</span>
             </div>
             <div className="flex justify-between text-[16px] font-extrabold text-[#0A1128] pt-3 border-t border-dashed border-gray-200">
-              <span>Total Paid</span>
+              <span>{orderData?.paymentStatus === "Paid" ? "Total Paid" : "Total"}</span>
               <span className="text-[20px] text-[#4E612B]">৳{orderData?.totalPrice || "0"}</span>
             </div>
           </div>
@@ -207,6 +212,3 @@ export default function OrderDetailsPage({ orderData, onBack, allProducts }: Ord
     </div>
   );
 }
-
-
-

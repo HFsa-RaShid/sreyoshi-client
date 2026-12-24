@@ -87,7 +87,7 @@
 //         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 w-full">
 //           {bestSellers.map((product) => {
 //             const productId = product._id || product.productCode;
-//             const mainImage = product.commonImages?.[0] || "/placeholder.jpg";
+//             const mainImage = product.commonImages?.[0] || "/placeholder.svg";
 //             const hoverImage = product.commonImages?.[1] || mainImage;
 
 //             const isFavorite = product._id && Array.isArray(wishlistItems)
@@ -294,7 +294,7 @@ export default function BestSellers() {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 w-full">
           {bestSellers.map((product) => {
             const productId = product._id || product.productCode;
-            const mainImage = product.commonImages?.[0] || "/placeholder.jpg";
+            const mainImage = product.commonImages?.[0] || "/placeholder.svg";
             const hoverImage = product.commonImages?.[1] || mainImage;
 
             const isFavorite = product._id && Array.isArray(wishlistItems)

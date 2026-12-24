@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
+/* eslint-disable @next/next/no-img-element -- profile photos can come from any host */
 
 import React from "react";
-import { Bell, Search, Menu, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useUserData } from "@/hooks/useUserData"; // 🎯 ১. আপনার কাস্টম হুক ইম্পোর্ট করুন
@@ -24,11 +25,8 @@ export default function DashboardHeader() {
 
   return (
     <header className="container mx-auto p-6 bg-white border-b border-gray-100 px-4 md:px-8 flex items-center justify-between sticky top-0 z-40">
-      {/* Brand Logo & Responsive Mobile Menu */}
+      {/* Brand Logo */}
       <div className="flex items-center gap-3">
-        <button className="p-2 md:hidden rounded-lg hover:bg-gray-50 text-gray-500 transition-colors">
-          <Menu size={20} />
-        </button>
         <div className="flex items-start gap-0.5 relative">
             <span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[#8FA887] text-base md:text-xl md:-top-2.5">
               🍃
@@ -42,27 +40,8 @@ export default function DashboardHeader() {
           </div>
       </div>
 
-      {/* Global Search Bar */}
-      <div className="hidden sm:flex items-center gap-2 bg-gray-50 border border-gray-100 rounded-xl px-3 py-2 w-full max-w-xs text-xs">
-        <Search size={14} className="text-gray-400" />
-        <input
-          type="text"
-          placeholder="Search items, orders..."
-          className="bg-transparent outline-none text-gray-700 placeholder:text-gray-400 w-full"
-        />
-      </div>
-
       {/* Actions & Profile Frame */}
       <div className="flex items-center gap-4">
-        {/* Notification Bell */}
-        <Link 
-          href="/dashboard/notifications" 
-          className="p-2 bg-gray-50 border border-gray-100 text-gray-500 rounded-xl hover:bg-gray-100 transition-colors relative"
-        >
-          <Bell size={16} />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
-        </Link>
-
         {/* Profile Info Handler */}
         <div className="flex items-center gap-2.5 border-l border-gray-100 pl-4 min-h-[32px]">
           {isGlobalLoading ? (

@@ -8,7 +8,7 @@
 }
 /* gggg */
 body {
-  font-family: "Aeonik", sans-serif !important;
+  font-family: "Aeonik", var(--font-geist-sans), sans-serif !important;
 }
 .container {
   max-width: 1240px;
@@ -300,3 +300,25 @@ body {
 .skiptranslate {
   display: none !important;
 }
+/* Text written in the admin panel's editor; Tailwind resets these elements. */
+.rich-text h1,
+.rich-text h2,
+.rich-text h3 {
+  color: #1e2e24;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+}
+.rich-text h1 { font-size: 1.375rem; }
+.rich-text h2 { font-size: 1.2rem; }
+.rich-text h3 { font-size: 1rem; }
+.rich-text p,
+.rich-text ul,
+.rich-text ol,
+.rich-text blockquote { margin-bottom: 0.75rem; }
+.rich-text ul { list-style: disc; padding-left: 1.5rem; }
+.rich-text ol { list-style: decimal; padding-left: 1.5rem; }
+/* The editor saves bullet lists as <ol> with a marker on each item. */
+.rich-text li[data-list="bullet"] { list-style-type: disc; }
+.rich-text blockquote { border-left: 3px solid #8fa887; padding-left: 1rem; }
+.rich-text a { color: #2d4a3e; text-decoration: underline; }
+.rich-text img { max-width: 100%; height: auto; border-radius: 1rem; }

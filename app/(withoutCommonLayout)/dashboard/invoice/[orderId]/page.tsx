@@ -51,7 +51,7 @@ export default function DashboardDirectInvoicePage() {
 
   const items = orderData.orderItems || [];
   const rawDate = orderData.createdAt?.$date || orderData.createdAt;
-  const orderDate = rawDate ? new Date(rawDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : "12 Jun 2026";
+  const orderDate = rawDate ? new Date(rawDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : "N/A";
 
   return (
     <div className="w-full max-w-4xl mx-auto p-1 md:p-2 font-sans text-[#1E1E1E]">
@@ -144,7 +144,7 @@ export default function DashboardDirectInvoicePage() {
               </thead>
               <tbody className="text-[13px] divide-y divide-gray-50">
                 {items.map((item: any, index: number) => {
-                  const matched = allProducts?.find((p: any) => (p._id?.$oid || p._id) === (item.product?.$oid || item.product));
+                  const matched = allProducts?.find((p: any) => (p._id?.$oid || p._id) === (item.product?._id || item.product));
                   return (
                     <tr key={index}>
                       <td className="p-4">
@@ -163,7 +163,7 @@ export default function DashboardDirectInvoicePage() {
             {/* 📱 মোবাইল লিস্ট ভিউ (md:hidden) */}
             <div className="block md:hidden divide-y divide-gray-100">
               {items.map((item: any, index: number) => {
-                const matched = allProducts?.find((p: any) => (p._id?.$oid || p._id) === (item.product?.$oid || item.product));
+                const matched = allProducts?.find((p: any) => (p._id?.$oid || p._id) === (item.product?._id || item.product));
                 return (
                   <div key={index} className="p-3.5 flex flex-col gap-1.5 text-[12px]">
                     <div className="flex justify-between items-start gap-2">
@@ -189,8 +189,14 @@ export default function DashboardDirectInvoicePage() {
             <div className="w-full sm:w-64 bg-gray-50/50 border border-gray-100 rounded-xl p-4 space-y-2.5 text-[12px] md:text-[13px]">
               <div className="flex justify-between text-gray-500">
                 <span>Subtotal</span>
-                <span className="font-bold text-[#1E1E1E]">৳{orderData.totalPrice - (orderData.deliveryCharge || 0)}</span>
+                <span className="font-bold text-[#1E1E1E]">৳{orderData.totalPrice - (orderData.deliveryCharge || 0) + (orderData.discount || 0)}</span>
               </div>
+              {orderData.discount > 0 && (
+                <div className="flex justify-between text-gray-500">
+                  <span>Discount ({orderData.couponCode})</span>
+                  <span className="font-bold text-[#1E1E1E]">-৳{orderData.discount}</span>
+                </div>
+              )}
               <div className="flex justify-between text-gray-500">
                 <span>Delivery Charge</span>
                 <span className="font-bold text-[#1E1E1E]">৳{orderData.deliveryCharge || 0}</span>

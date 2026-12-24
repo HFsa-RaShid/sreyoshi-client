@@ -26,7 +26,7 @@
 //   const { wishlistItems, toggleWishlist, isTogglingWishlist } = useWishlist();
 
 //   const categoryName = typeof product.category === "object" ? product.category?.name : product.subCategory;
-//   const firstImage = product.commonImages?.[0] || "/placeholder.png";
+//   const firstImage = product.commonImages?.[0] || "/placeholder.svg";
 //   const secondImage = product.commonImages?.[1] || firstImage;
 
 //   const isFavorite = product._id && Array.isArray(wishlistItems)
@@ -158,7 +158,7 @@ export default function ShopProductCard({
   const { wishlistItems, toggleWishlist, isTogglingWishlist } = useWishlist();
 
   const categoryName = typeof product.category === "object" ? product.category?.name : product.subCategory;
-  const firstImage = product.commonImages?.[0] || "/placeholder.png";
+  const firstImage = product.commonImages?.[0] || "/placeholder.svg";
   const secondImage = product.commonImages?.[1] || firstImage;
 
   const isFavorite = product._id && Array.isArray(wishlistItems)

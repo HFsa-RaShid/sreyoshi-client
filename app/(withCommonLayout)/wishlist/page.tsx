@@ -9,7 +9,6 @@ import { useWishlist } from "@/hooks/useWishlist";
 import { useApp } from "@/context/AppContext"; 
 import { ShopProductSkeleton } from "@/components/Shared/ShopProductSkeleton/ShopProductSkeleton";
 
-
 export default function WishlistPage() {
   const { addToCart } = useApp();
   const { wishlistItems, isLoading, toggleWishlist, removeSingleItem } = useWishlist();
@@ -51,19 +50,10 @@ export default function WishlistPage() {
     );
   }
 
-  const handleMoveToBag = async (product: any) => {
+  const handleMoveToBag = async (product: Product) => {
     if (!product?._id) return;
 
-    const defaultVariant = product.variants && product.variants.length > 0 
-      ? product.variants.find((v: any) => v.status === "Active") || product.variants[0] 
-      : null;
-
-    addToCart({
-      ...product,
-      selectedVariant: defaultVariant
-    }, 1);
-
-    await removeSingleItem(product._id);
+    if (addToCart(product, 1)) await removeSingleItem(product._id);
   };
 
   return (
@@ -77,12 +67,12 @@ export default function WishlistPage() {
         
         {/* উইশলিস্ট প্রোডাক্ট গ্রিড */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 w-full">
-          {wishlistItems.map((item: any) => {
-            const product = item.productId as Product;
+          {wishlistItems.map((item: { productId?: Product }) => {
+            const product = item.productId;
             if (!product) return null;
 
             const productId = product._id || product.productCode;
-            const mainImage = product.commonImages?.[0] || "/placeholder.jpg";
+            const mainImage = product.commonImages?.[0] || "/placeholder.svg";
             const hoverImage = product.commonImages?.[1] || mainImage;
             const subCategoryName = product.subCategory ? product.subCategory.replace("-", " ") : "";
 

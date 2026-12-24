@@ -28,7 +28,7 @@ function FailContent() {
         <div className="bg-rose-50/50 text-rose-700 rounded-xl p-3 mb-8 border border-rose-100 flex items-center gap-2 text-left">
           <AlertCircle size={16} className="flex-shrink-0" />
           <span className="text-xs font-medium leading-normal">
-            Reason: {decodeURIComponent(errorMessage)}
+            Reason: {errorMessage}
           </span>
         </div>
       )}
