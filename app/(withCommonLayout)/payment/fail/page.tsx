@@ -35,7 +35,7 @@ function FailContent() {
 
       <div className="flex flex-col gap-3">
         <Link
-          href="/cart" // কার্ট বা চেকআউট পেজে ফেরত পাঠানো
+          href="/checkout"
           className="w-full bg-[#2C3E30] hover:bg-[#1A261D] text-white font-sans text-sm font-medium py-3 rounded-full transition-colors flex items-center justify-center gap-2"
         >
           Try Again

@@ -33,11 +33,15 @@ interface AppContextType {
   addToCart: (
     product: Product & { selectedShade?: ProductShade | null },
     qty?: number,
+    options?: { openCart?: boolean }, // the bag opens after adding unless this is false
   ) => boolean; // false when the item could not be added
   removeFromCart: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
   toggleWishlist: (id: string) => void;
   clearCart: () => void;
+  isCartOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
   isHydrated: boolean; // false until the saved cart has been read from localStorage
   validateAndSyncCart: () => Promise<void>; // 💡 কার্ট ভ্যালিডেশনের গ্লোবাল মেথড
 }
@@ -48,6 +52,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const openCart = useCallback(() => setIsCartOpen(true), []);
+  const closeCart = useCallback(() => setIsCartOpen(false), []);
 
   // লোকাল স্টোরেজ থেকে ডাটা লোড করা
   useEffect(() => {
@@ -141,6 +148,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addToCart = (
     product: Product & { selectedShade?: ProductShade | null },
     qty = 1,
+    { openCart: opensCart = true }: { openCart?: boolean } = {},
   ) => {
     const productId = product._id || product.productCode || "";
     const shades = product.shades || [];
@@ -194,7 +202,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         },
       ];
     });
-    toast.success(`${product.name} added to your bag`);
+    if (opensCart) openCart();
     return true;
   };
 
@@ -237,6 +245,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateQuantity,
         toggleWishlist,
         clearCart,
+        isCartOpen,
+        openCart,
+        closeCart,
         isHydrated,
         validateAndSyncCart,
       }}

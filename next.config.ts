@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The bag is a drawer now; keep old links to the former cart page working.
+  async redirects() {
+    return [{ source: '/cart', destination: '/shop', permanent: false }];
+  },
   images: {
     remotePatterns: [
       {

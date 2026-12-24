@@ -3,7 +3,6 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ChevronRight,
@@ -24,7 +23,7 @@ import toast from "react-hot-toast";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart, clearCart, validateAndSyncCart } = useApp();
+  const { cart, clearCart, validateAndSyncCart, openCart } = useApp();
   const token = useAccessToken();
   const { user: backendUser } = useUserData(); // 🎯 ইউজার সেশন ডাটা
 
@@ -159,7 +158,7 @@ export default function CheckoutPage() {
             "Some items in your bag are no longer available in that quantity. Please review your bag.",
           );
           if (validateAndSyncCart) await validateAndSyncCart();
-          router.push("/cart");
+          openCart();
           return;
         }
       }
@@ -236,12 +235,13 @@ export default function CheckoutPage() {
         <p className="text-sm text-gray-500 mb-6">
           Some items in your bag are out of stock or exceeded limits.
         </p>
-        <Link
-          href="/cart"
+        <button
+          type="button"
+          onClick={openCart}
           className="bg-[#2C3E30] text-white px-6 py-2.5 rounded-full text-sm font-medium hover:bg-[#1A261D] transition-colors flex items-center gap-2"
         >
-          <ArrowLeft size={16} /> Return to Cart
-        </Link>
+          <ArrowLeft size={16} /> Open Shopping Bag
+        </button>
       </div>
     );
   }
@@ -250,9 +250,9 @@ export default function CheckoutPage() {
     <section className="w-full bg-[#FAF9F6] min-h-screen pt-28 pb-12 px-4 md:px-16 lg:px-24">
       <div className="container mx-auto max-w-6xl">
         <nav className="flex items-center gap-2 text-xs font-sans text-gray-400 mb-8">
-          <Link href="/cart" className="hover:text-[#1E2E24] transition-colors">
+          <button type="button" onClick={openCart} className="hover:text-[#1E2E24] transition-colors cursor-pointer">
             Cart
-          </Link>
+          </button>
           <ChevronRight size={12} />
           <span className="text-[#1E2E24] font-medium">Checkout</span>
         </nav>

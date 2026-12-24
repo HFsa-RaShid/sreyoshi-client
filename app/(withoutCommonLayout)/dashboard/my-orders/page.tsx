@@ -6,7 +6,6 @@ import Image from "next/image";
 import toast from "react-hot-toast";
 import { Eye, Truck, ShoppingCart } from "lucide-react";
 
-import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { useMyOrders } from "@/hooks/useGetOrderDetails";
 import {
@@ -131,7 +130,6 @@ export default function MyOrdersPage() {
   const [viewMode, setViewMode] = useState<"details" | "track" | null>(null);
   
   const itemsPerPage = 5;
-  const router = useRouter();
   const { addToCart } = useApp();
 
   const handleOrderAgain = (items: any[]) => {
@@ -141,8 +139,7 @@ export default function MyOrdersPage() {
       const selectedShade = product.shades?.find((s: any) => s.shadeName === item.shadeName) || null;
       return addToCart({ ...product, selectedShade }, item.quantity);
     });
-    if (added.length > 0) router.push("/cart");
-    else toast.error("These products are no longer available.");
+    if (added.length === 0) toast.error("These products are no longer available.");
   };
 
   const { orders: rawOrders = [], isLoading: isOrdersLoading, isError } = useMyOrders();

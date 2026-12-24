@@ -30,7 +30,7 @@ import { FaShoppingBag } from "react-icons/fa";
 
 export default function Navbar() {
   const router = useRouter();
-  const { cart } = useApp();
+  const { cart, openCart } = useApp();
   const { data: session } = useSession();
 
   const { wishlistItems = [] } = useWishlist();
@@ -330,8 +330,13 @@ export default function Navbar() {
               )}
             </Link>
 
-            <Link
-              href="/cart"
+            <button
+              type="button"
+              aria-label="Open shopping bag"
+              onClick={() => {
+                setIsOpen(false);
+                openCart();
+              }}
               className="relative p-1 text-gray-700 hover:text-black transition-colors shrink-0 cursor-pointer"
             >
               <ShoppingBag strokeWidth={1.5} className="w-7 h-7" />
@@ -340,7 +345,7 @@ export default function Navbar() {
                   {totalCartItems}
                 </span>
               )}
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -352,7 +357,7 @@ export default function Navbar() {
               handleWishlistClick(e);
               setIsOpen(false);
             }}
-            className="relative p-1 text-gray-700 shrink-0 cursor-pointer"
+            className="relative p-1 text-gray-700 shrink-0 cursor-pointer md:hidden"
           >
             <Heart
               strokeWidth={1.5}
@@ -365,10 +370,14 @@ export default function Navbar() {
             )}
           </Link>
 
-          <Link
-            href="/cart"
-            onClick={() => setIsOpen(false)}
-            className="relative p-1 text-gray-700 shrink-0 cursor-pointer"
+          <button
+            type="button"
+            aria-label="Open shopping bag"
+            onClick={() => {
+              setIsOpen(false);
+              openCart();
+            }}
+            className="relative p-1 text-gray-700 shrink-0 cursor-pointer md:hidden"
           >
             <ShoppingBag strokeWidth={1.5} className="w-6 h-6" />
             {totalCartItems > 0 && (
@@ -376,7 +385,7 @@ export default function Navbar() {
                 {totalCartItems}
               </span>
             )}
-          </Link>
+          </button>
 
           <button
             onClick={() => setIsOpen(!isOpen)}
